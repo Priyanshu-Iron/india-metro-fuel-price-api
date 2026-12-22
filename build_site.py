@@ -24,6 +24,8 @@ OUTPUT = ROOT / "_site"
 REPO_URL = "https://github.com/Priyanshu-Iron/india-metro-fuel-price-api"
 SITE_URL = "https://priyanshu-iron.github.io/india-metro-fuel-price-api/"
 SITE_NAME = "India Metro Fuel Prices"
+AUTHOR = "Priyanshu Kumar Singh"
+AUTHOR_URL = "https://priyanshu-iron.github.io/"
 PPAC_URL = (
     "https://ppac.gov.in/retail-selling-price-rsp-of-petrol-diesel-and-domestic-lpg/"
     "rsp-of-petrol-and-diesel-in-metro-cities-since-16-6-2017"
@@ -86,6 +88,24 @@ def yearly_table(series, city):
         '<div class="scroll"><table class="data"><thead><tr><th scope="col">Year</th>'
         '<th scope="col">Petrol average</th><th scope="col">Highest</th>'
         '<th scope="col">Diesel average</th><th scope="col">Highest</th></tr></thead>'
+        f"<tbody>{rows}</tbody></table></div>"
+    )
+
+
+def monthly_table(series, city, limit=12):
+    """Average price in each of the latest months, newest first"""
+    months = {}
+    for product in PRODUCTS:
+        for day, price in series[city, product]:
+            months.setdefault((day.year, day.month), {}).setdefault(product, []).append(price)
+    rows = ""
+    for year, month in sorted(months, reverse=True)[:limit]:
+        prices = [months[year, month].get(product) for product in PRODUCTS]
+        cells = "".join(f"<td>{sum(p) / len(p):.2f}</td>" if p else "<td>–</td>" for p in prices)
+        rows += f'<tr><th scope="row">{date(year, month, 1):%B %Y}</th>{cells}</tr>'
+    return (
+        '<div class="scroll"><table class="data"><thead><tr><th scope="col">Month</th>'
+        '<th scope="col">Petrol</th><th scope="col">Diesel</th></tr></thead>'
         f"<tbody>{rows}</tbody></table></div>"
     )
 
@@ -154,6 +174,8 @@ def page(*, path, root, title, description, body, structured, updated, current=N
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{description}">
+<meta name="author" content="{AUTHOR}">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="{url}">
 <meta name="theme-color" content="#12305f">
 <meta property="og:type" content="website">
@@ -179,7 +201,7 @@ def page(*, path, root, title, description, body, structured, updated, current=N
 {body.replace("<!--nav-->", f'<header class="wrap top"><a class="name" href="{root}./">{SITE_NAME}</a>{links}<a href="{REPO_URL}">GitHub</a></header>')}
 <footer><div class="wrap">
 <p>Prices for <time datetime="{updated}">{show(updated)}</time>. Source: <a href="{PPAC_URL}">Petroleum Planning &amp; Analysis Cell</a>, Indian Oil retail prices. Other brands and individual pumps can differ slightly.</p>
-<p>An independent open-source project, not a government or Indian Oil website. <a href="{REPO_URL}">View the code on GitHub</a>.</p>
+<p>An independent open-source project, not a government or Indian Oil website. Made by <a href="{AUTHOR_URL}">{AUTHOR}</a>. <a href="{REPO_URL}">View the code on GitHub</a>.</p>
 </div></footer>
 </body>
 </html>
@@ -196,8 +218,9 @@ def home(series, updated):
         "url": SITE_URL,
         "sameAs": REPO_URL,
         "isAccessibleForFree": True,
-        "creator": {"@type": "Person", "name": "Priyanshu-Iron", "url": "https://github.com/Priyanshu-Iron"},
+        "creator": {"@type": "Person", "name": AUTHOR, "url": AUTHOR_URL, "sameAs": "https://github.com/Priyanshu-Iron"},
         "isBasedOn": PPAC_URL,
+        "keywords": ["petrol price", "diesel price", "fuel price history", "India", *CITIES],
         "temporalCoverage": f"{series['Delhi', 'Petrol'][0][0]}/{updated}",
         "dateModified": str(updated),
         "spatialCoverage": [{"@type": "Place", "name": f"{city}, India"} for city in CITIES],
@@ -211,7 +234,7 @@ def home(series, updated):
     cheap, dear = ranked[0], ranked[-1]
     gap = series[dear, "Petrol"][-1][1] - series[cheap, "Petrol"][-1][1]
     body = f"""<div class="board"><!--nav-->
-<div class="wrap hero"><div><h1>Petrol and diesel prices in India’s four big metros</h1>
+<div class="wrap hero"><div><h1>Petrol and diesel prices today in India’s four big metros</h1>
 <p class="lede">Prices for <time datetime="{updated}">{show(updated)}</time>. Petrol costs ₹{gap:.2f} a litre more in {dear} than in {cheap}.</p></div>
 {price_board(series, CITIES, "")}</div></div>
 <main>
@@ -257,7 +280,7 @@ def city_page(series, city, updated):
         ],
     }
     body = f"""<div class="board"><!--nav-->
-<div class="wrap hero"><div><h1>Petrol and diesel price in {city}</h1>
+<div class="wrap hero"><div><h1>Petrol and diesel price in {city} today</h1>
 <p class="lede">Prices for <time datetime="{updated}">{show(updated)}</time>. Petrol {last_change_text(petrol)}. Diesel {last_change_text(diesel)}.</p></div>
 {price_board(series, [city], "../", link=False)}</div></div>
 <main>
@@ -270,11 +293,14 @@ def city_page(series, city, updated):
 <div><h2>Year by year</h2>{yearly_table(series, city)}
 <p>₹ per litre. {petrol[0][0].year} starts in June, and {updated.year} runs to {show(updated)}.</p></div>
 </div></section>
-<section><div class="wrap stack"><h2>Compare with other metros</h2>
+<section><div class="wrap pair">
+<div><h2>Month by month</h2>{monthly_table(series, city)}
+<p>Average for each month, in ₹ per litre. {updated:%B} runs to {show(updated)}.</p></div>
+<div class="stack"><h2>Compare with other metros</h2>
 <div class="scroll"><table class="data"><thead><tr><th scope="col">City</th><th scope="col">Petrol</th><th scope="col">Diesel</th></tr></thead><tbody>
 {"".join(f'<tr><th scope="row"><a href="../{o.lower()}/">{o}</a></th>' + "".join(f"<td>{series[o, p][-1][1]:.2f}</td>" for p in PRODUCTS) + "</tr>" for o in others)}
 </tbody></table></div>
-<p>Download the <a href="../data/{slug}.json">{city} price changes (JSON)</a> or <a href="../data/fuel_prices.csv">every price for all four cities (CSV)</a>.</p></div></section>
+<p>Download the <a href="../data/{slug}.json">{city} price changes (JSON)</a> or <a href="../data/fuel_prices.csv">every price for all four cities (CSV)</a>.</p></div></div></section>
 </main>"""
     return page(
         path=f"{slug}/", root="../", updated=updated, body=body, structured=structured, current=city,
