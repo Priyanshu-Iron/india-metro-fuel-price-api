@@ -1,5 +1,5 @@
 [project]
-name = "metro-fuel-price-api"
+name = "india-metro-fuel-price-api"
 version = "0.1.0"
 description = "REST API for time-series analysis of petrol and diesel prices across Indian metro cities"
 authors = [

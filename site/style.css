@@ -1,0 +1,115 @@
+:root {
+  --navy: #12305f;
+  --navy-rule: #34548a;
+  --on-navy: #c5d3ea;
+  --ink: #13294b;
+  --muted: #52627a;
+  --rule: #dbe2ec;
+  --wash: #edf2f9;
+  --petrol: #eb6834;
+  --diesel: #2a78d6;
+  --diesel-on-navy: #6da7ec;
+  --gutter: clamp(1.25rem, 5vw, 4rem);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: #fff;
+  font: 400 1.0625rem/1.55 "Anek Latin", system-ui, sans-serif;
+}
+h1, h2, h3, p, table, figure { margin: 0; }
+h1, h2 { font-weight: 650; line-height: 1.08; text-wrap: balance; }
+h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); }
+p { max-width: 68ch; }
+a { color: #1d5fb4; text-underline-offset: 0.18em; }
+:focus-visible { outline: 3px solid var(--petrol); outline-offset: 3px; border-radius: 2px; }
+code { font-size: 0.9em; background: var(--wash); padding: 0.1em 0.35em; border-radius: 3px; }
+pre { margin: 0; padding: 1.1rem 1.25rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--wash); border-radius: 6px; line-height: 1.5; }
+pre code { padding: 0; background: none; }
+.wrap { max-width: 76rem; margin-inline: auto; padding-inline: var(--gutter); }
+
+/* Price board */
+.board { background: var(--navy); color: #fff; padding-bottom: clamp(2rem, 5vw, 3.5rem); }
+.board a { color: #fff; }
+.top { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; align-items: baseline; padding-block: 1.25rem; }
+.top a { text-decoration: none; }
+.top a:hover, .top a[aria-current] { text-decoration: underline; }
+.top .name { font-weight: 650; font-size: 1.2rem; margin-right: auto; }
+.hero { display: grid; gap: 2rem clamp(2rem, 6vw, 5rem); padding-top: clamp(1.5rem, 4vw, 3rem); }
+.hero h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); }
+.hero .lede { margin-top: 1rem; color: var(--on-navy); font-size: 1.15rem; max-width: 40ch; }
+@media (min-width: 60rem) { .hero { grid-template-columns: 5fr 7fr; align-items: center; } }
+
+.prices { width: 100%; border-collapse: collapse; }
+.prices th, .prices td { padding: 0.8rem 0; text-align: right; border-top: 1px solid var(--navy-rule); vertical-align: middle; }
+.prices thead th { border: 0; padding-top: 0; font-weight: 500; color: var(--on-navy); }
+.prices tbody th, .prices thead th:first-child { text-align: left; }
+.prices tbody th { font-weight: 550; font-size: 1.35rem; line-height: 1.2; }
+.prices .since { display: block; margin-top: 0.2rem; font-size: 0.9rem; font-weight: 400; color: var(--on-navy); }
+.prices td { font-size: clamp(2rem, 6.2vw, 3.6rem); font-weight: 650; line-height: 1; padding-left: 1rem; font-stretch: 85%; font-variant-numeric: tabular-nums; }
+.key::before { content: ""; display: inline-block; width: 0.65em; height: 0.65em; margin-right: 0.45em; border-radius: 2px; background: var(--c); }
+.petrol { --c: var(--petrol); }
+.diesel { --c: var(--diesel); }
+.board .diesel { --c: var(--diesel-on-navy); }
+
+/* Pump: how much fuel an amount buys */
+.pump { background: var(--wash); padding-block: 1.75rem; }
+.pump .wrap { display: grid; gap: 1.25rem 3rem; align-items: center; }
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: 1.3rem; font-weight: 550; }
+.ask input, .ask select { font: inherit; color: inherit; background: #fff; border: 1.5px solid #7d8ca4; border-radius: 5px; padding: 0.25rem 0.55rem; }
+.ask input { width: 6.5rem; }
+.litres { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 1rem; margin: 0; }
+.litres dt { color: var(--muted); }
+.litres dd { margin: 0; font-size: 1.9rem; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.litres small { font-size: 1rem; font-weight: 400; }
+@media (min-width: 60rem) { .pump .wrap { grid-template-columns: 5fr 7fr; } }
+
+main > section { padding-top: clamp(3rem, 7vw, 5rem); }
+section > .wrap > h2 + * { margin-top: 1rem; }
+
+/* Chart */
+.bar { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; align-items: center; margin-top: 1.25rem; }
+.choices { display: flex; border: 1.5px solid #7d8ca4; border-radius: 5px; overflow: hidden; }
+.choices button { font: inherit; color: inherit; background: #fff; border: 0; padding: 0.4rem 0.9rem; cursor: pointer; }
+.choices button + button { border-left: 1.5px solid #7d8ca4; }
+.choices button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+.choices button:focus-visible { outline-offset: -4px; }
+.legend { display: flex; gap: 1.25rem; }
+.chart { position: relative; margin-top: 1.25rem; min-height: 380px; }
+.chart svg { display: block; width: 100%; height: 380px; touch-action: pan-y; }
+.chart text { font-size: 14px; fill: var(--muted); }
+.chart .end { fill: var(--ink); font-weight: 600; }
+.tip { position: absolute; top: 0; left: 0; pointer-events: none; background: #fff; border: 1px solid #7d8ca4; border-radius: 5px; padding: 0.5rem 0.75rem; font-size: 0.95rem; line-height: 1.4; white-space: nowrap; }
+.tip b { font-weight: 650; }
+
+/* Tables */
+.scroll { overflow-x: auto; margin-top: 1.25rem; }
+.scroll + p { margin-top: 1rem; }
+.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.data th, .data td { padding: 0.6rem 1.25rem 0.6rem 0; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.data th:first-child, .data td:first-child { text-align: left; }
+.data th:last-child, .data td:last-child { padding-right: 0; }
+.data thead th { color: var(--muted); font-weight: 500; }
+.data tbody th { font-weight: 550; }
+.data .delta { color: var(--muted); font-size: 0.92em; margin-left: 0.4em; }
+
+.pair { display: grid; gap: clamp(2.5rem, 6vw, 5rem); }
+@media (min-width: 60rem) { .pair { grid-template-columns: 1fr 1fr; } }
+.pair > * { min-width: 0; }
+.pair h2 + * { margin-top: 1rem; }
+.stack > * + * { margin-top: 1rem; }
+.stack h3 { margin-top: 1.75rem; font-size: 1.15rem; font-weight: 600; }
+.stack h3 + p { margin-top: 0.25rem; }
+
+footer { margin-top: clamp(3.5rem, 8vw, 6rem); padding-block: 2rem; border-top: 1px solid var(--rule); color: var(--muted); }
+footer p + p { margin-top: 0.5rem; }
+
+@media (max-width: 40rem) {
+  .prices tbody th { font-size: 1.15rem; }
+  .prices .since { max-width: 9rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

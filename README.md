@@ -1,5 +1,7 @@
 # India Metro Fuel Price API
 
+**[See today's prices on the website](https://priyanshu-iron.github.io/india-metro-fuel-price-api/)**
+
 Daily petrol and diesel prices for Delhi, Mumbai, Chennai and Kolkata, from 16 June 2017 to today, served as JSON.
 
 ![Latest petrol and diesel prices in the four metros, beside a line chart of Delhi prices since June 2017](docs/price-board.svg)
@@ -17,15 +19,29 @@ India's fuel prices are published as a long PDF table. This project turns that P
 | Find days when the price jumped or dropped | [`/ts/anomaly`](#unusual-price-changes) |
 | Check which dates are available | `/` |
 
-This repository is the API and its data. It has no dashboard screen of its own, but the server includes an interactive page at `/docs` where you can try every request in the browser.
+Just want to look at prices? The [website](https://priyanshu-iron.github.io/india-metro-fuel-price-api/) has charts, recent changes and a page for each city. The API is for you to run yourself, and includes an interactive page at `/docs` where you can try every request in the browser.
+
+## Get the data without running anything
+
+The website also serves the data as plain files, with no key or sign-up. They are rebuilt whenever new prices arrive.
+
+```bash
+curl https://priyanshu-iron.github.io/india-metro-fuel-price-api/data/latest.json
+```
+
+| File | Contents |
+| --- | --- |
+| [`data/latest.json`](https://priyanshu-iron.github.io/india-metro-fuel-price-api/data/latest.json) | Latest petrol and diesel price in each city |
+| [`data/delhi.json`](https://priyanshu-iron.github.io/india-metro-fuel-price-api/data/delhi.json), `mumbai.json`, `chennai.json`, `kolkata.json` | The days on which that city's prices changed |
+| [`data/fuel_prices.csv`](https://priyanshu-iron.github.io/india-metro-fuel-price-api/data/fuel_prices.csv) | Every daily price since 2017 |
 
 ## Run it
 
 You need Python 3.12 or newer and [Poetry](https://python-poetry.org/docs/#installation).
 
 ```bash
-git clone https://github.com/Priyanshu-Iron/metro-fuel-price-api.git
-cd metro-fuel-price-api
+git clone https://github.com/Priyanshu-Iron/india-metro-fuel-price-api.git
+cd india-metro-fuel-price-api
 poetry install --no-root
 poetry run uvicorn main:app --reload
 ```
@@ -123,6 +139,7 @@ The figures are Indian Oil retail prices published by the [Petroleum Planning & 
 1. A GitHub Action is scheduled daily at 12:00 IST. GitHub may start it later.
 2. `update_data.py` downloads PPAC's latest PDF and reads every row.
 3. If prices were added or changed, the action redraws the price board above and commits it with the new `data/fuel_prices.csv`.
+4. The website is rebuilt and published.
 
 A running server reloads the CSV when the file changes. To refresh your copy, run `git pull`, or fetch straight from PPAC:
 
@@ -139,9 +156,11 @@ If that fails on macOS with `CERTIFICATE_VERIFY_FAILED`, run `Install Certificat
 | `main.py` | The API, built with FastAPI and pandas |
 | `update_data.py` | Downloads and parses the PPAC PDF |
 | `draw_price_board.py` | Draws the price board image in this README |
+| `build_site.py`, `site/` | Build the website; run `python build_site.py` to create it in `_site/` |
 | `data/fuel_prices.csv` | Every price, as `Date,City,Product,Price` |
 | `metro-fuel-prices-api.yaml` | OpenAPI spec, for Postman or Swagger Editor |
 | `.github/workflows/update-data.yml` | The daily refresh |
+| `.github/workflows/deploy-site.yml` | Publishes the website to GitHub Pages |
 | `Dockerfile` | Container build |
 
 ## License

@@ -6,12 +6,11 @@ on:
     - cron: "30 6 * * *"
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   update:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -41,3 +40,12 @@ jobs:
           git add data/fuel_prices.csv docs/price-board.svg
           git commit -m "Update fuel prices to $(tail -1 data/fuel_prices.csv | cut -d, -f1)"
           git push
+
+  # Pushes made by this workflow do not start other workflows, so publish from here
+  deploy-site:
+    needs: update
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-site.yml
