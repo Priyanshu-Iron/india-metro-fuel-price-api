@@ -1,309 +1,148 @@
-# India Metro Fuel-Price Time-Series API
+# India Metro Fuel Price API
 
-A FastAPI-based REST API that provides time-series analysis of retail petrol and diesel prices across major Indian metro cities (Delhi, Mumbai, Chennai, and Kolkata).
+Daily petrol and diesel prices for Delhi, Mumbai, Chennai and Kolkata, from 16 June 2017 to today, served as JSON.
 
-Price data covers every day since 16 June 2017 and is refreshed daily from official government figures published by the [Petroleum Planning & Analysis Cell (PPAC)](https://ppac.gov.in/retail-selling-price-rsp-of-petrol-diesel-and-domestic-lpg/rsp-of-petrol-and-diesel-in-metro-cities-since-16-6-2017).
+![Petrol and diesel prices in the four metros on 22 December 2026, beside a line chart of Delhi prices since June 2017](docs/price-board.svg)
 
-## Features
+<sub>Drawn from <code>data/fuel_prices.csv</code> on 22 December 2026. The picture is a snapshot; the API serves the current data.</sub>
 
-- **Raw Price Data**: Get exact daily fuel prices
-- **Moving Average**: Smoothed price trends using configurable rolling windows
-- **Anomaly Detection**: Identify unusual price spikes/drops using Z-score analysis
-- **Daily Data Refresh**: A scheduled GitHub Action pulls the latest prices from PPAC every day
-- **Flexible Filtering**: Filter by date ranges, cities, and fuel types
-- **OpenAPI Documentation**: Auto-generated Swagger UI documentation
+## What it does
 
-## Project Structure
+India's fuel prices are published as a long PDF table. This project turns that PDF into a clean dataset and puts a small REST API in front of it, so you can feed a chart, a dashboard, a spreadsheet or a notebook without parsing anything yourself.
 
-```
-.
-├── main.py                 # FastAPI application
-├── update_data.py          # Fetches the latest prices from PPAC
-├── data/
-│   └── fuel_prices.csv     # Daily prices since 2017-06-16
-├── .github/workflows/
-│   └── update-data.yml     # Daily data refresh job
-├── metro-fuel-prices-api.yaml  # OpenAPI specification
-├── pyproject.toml         # Poetry dependencies
-├── Dockerfile             # Docker configuration
-├── LICENSE                # MIT license
-└── README.md              # This file
-```
+| You want to | Use |
+| --- | --- |
+| Get the exact price for each day | [`/ts/raw`](#daily-prices) |
+| Draw a smooth trend line | [`/ts/ma`](#moving-average) |
+| Find days when the price jumped or dropped | [`/ts/anomaly`](#unusual-price-changes) |
+| Check which dates are available | `/` |
 
-## Prerequisites
+This repository is the API and its data. It has no dashboard screen of its own, but the server includes an interactive page at `/docs` where you can try every request in the browser.
 
-- Python 3.12+
-- Poetry (for dependency management)
-- Docker (optional, for containerized deployment)
+## Run it
 
-## Installation & Setup
-
-### Method 1: Local Development with Poetry
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd <repository-name>
-   ```
-
-2. **Install Poetry** (if not already installed)
-   ```bash
-   curl -sSL https://install.python-poetry.org | python3 -
-   ```
-
-3. **Install dependencies**
-   ```bash
-   poetry install
-   ```
-
-4. **(Optional) Fetch the latest prices**
-   ```bash
-   poetry run python update_data.py
-   ```
-
-5. **Run the server**
-   ```bash
-   poetry run uvicorn main:app --reload --host 0.0.0.0 --port 8000
-   ```
-
-
-### Method 2: Docker Deployment
-
-1. **Build the Docker image**
-   ```bash
-   docker build -t fuel-price-api .
-   ```
-
-2. **Run the container**
-   ```bash
-   docker run -p 8000:8000 fuel-price-api
-   ```
-
-### Method 3: GitHub Codespaces (Cloud, No Local Docker Needed)
-
-1. Open this repository in GitHub Codespaces (via the green "Code" button → "Codespaces").
-2. In the Codespaces terminal, build the Docker image:
-   ```bash
-   docker build -t fuel-price-api .
-   ```
-3. Run the container:
-   ```bash
-   docker run -p 8000:8000 fuel-price-api
-   ```
-4. Use the "Ports" tab to open port 8000 in your browser and access the API.
-
-## API Reference
-
-Once the server is running, interactive docs are available at:
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-
-The OpenAPI spec (`metro-fuel-prices-api.yaml`) is also included in the repository root and can be imported into Postman or Swagger Editor.
-
-All endpoints share these parameters:
-- `city` (required): Delhi, Mumbai, Chennai or Kolkata
-- `product` (required): Petrol or Diesel
-- `from` (optional): Start date (YYYY-MM-DD)
-- `to` (optional): End date (YYYY-MM-DD)
-
-#### 1. Raw Price Data - `/ts/raw`
-Get exact daily retail prices.
-
-**Example:**
-```bash
-curl "http://localhost:8000/ts/raw?city=Delhi&product=Petrol&from=2024-01-01&to=2024-01-31"
-```
-
-#### 2. Moving Average - `/ts/ma`
-Get smoothed price trends using rolling averages.
-
-**Additional Parameters:**
-- `window` (optional): Rolling window size (e.g., "7d" for 7 days, "2w" for 2 weeks). Default: "7d"
-
-**Example:**
-```bash
-curl "http://localhost:8000/ts/ma?city=Mumbai&product=Diesel&window=14d"
-```
-
-#### 3. Anomaly Detection - `/ts/anomaly`
-Identify unusual price movements using Z-score analysis.
-
-**Additional Parameters:**
-- `window` (optional): Rolling window for statistics calculation. Default: "7d"
-- `z` (optional): Z-score threshold for anomaly detection. Default: 2.5
-
-**Example:**
-```bash
-curl "http://localhost:8000/ts/anomaly?city=Chennai&product=Petrol&z=2.0&window=10d"
-```
-
-## Testing the API
-
-### Using curl
-```bash
-# Test basic connectivity
-curl http://localhost:8000/
-
-# Get raw petrol prices for Delhi
-curl "http://localhost:8000/ts/raw?city=Delhi&product=Petrol"
-
-# Get 14-day moving average for Mumbai diesel
-curl "http://localhost:8000/ts/ma?city=Mumbai&product=Diesel&window=14d"
-
-# Detect anomalies in Chennai petrol prices
-curl "http://localhost:8000/ts/anomaly?city=Chennai&product=Petrol&z=2.0"
-```
-
-### Using Python requests
-```python
-import requests
-
-base_url = "http://localhost:8000"
-
-# Get raw data
-response = requests.get(f"{base_url}/ts/raw", params={
-    "city": "Delhi",
-    "product": "Petrol",
-    "from": "2024-01-01",
-    "to": "2024-01-31"
-})
-data = response.json()
-print(f"Found {len(data)} price points")
-```
-
-## Data Source & Updates
-
-Prices are the retail selling prices of Indian Oil Corporation (IOC), as published by the [Petroleum Planning & Analysis Cell (PPAC)](https://ppac.gov.in), Ministry of Petroleum & Natural Gas. PPAC posts a daily PDF with the complete price history since daily pricing began on 16 June 2017.
-
-`update_data.py` finds the latest PDF, parses every row and rewrites `data/fuel_prices.csv`:
-
-```
-Date,City,Product,Price
-2026-09-25,Delhi,Petrol,102.12
-```
-
-- **Automatic:** `.github/workflows/update-data.yml` runs the script every day at 12:00 IST and commits the CSV if prices changed. It can also be triggered manually from the Actions tab.
-- **Manual:** `poetry run python update_data.py`
-- **No restart needed:** the API reloads the CSV automatically when the file changes.
-
-The `/` endpoint reports the date range currently available. Missing price values are treated as 0.
-
-## Development
-
-### Running Tests
-```bash
-poetry run pytest
-```
-
-### Code Formatting
-```bash
-poetry run black main.py
-poetry run isort main.py
-```
-
-### Adding Dependencies
-```bash
-poetry add <package-name>
-```
-
-## Docker Commands
+You need Python 3.12 or newer and [Poetry](https://python-poetry.org/docs/#installation).
 
 ```bash
-# Build image
+git clone https://github.com/Priyanshu-Iron/metro-fuel-price-api.git
+cd metro-fuel-price-api
+poetry install --no-root
+poetry run uvicorn main:app --reload
+```
+
+Or use Docker:
+
+```bash
 docker build -t fuel-price-api .
-
-# Run container
 docker run -p 8000:8000 fuel-price-api
-
-# Run in background
-docker run -d -p 8000:8000 --name fuel-api fuel-price-api
-
-# View logs
-docker logs fuel-api
-
-# Stop container
-docker stop fuel-api
 ```
 
-## API Response Examples
+Then open <http://localhost:8000/docs>. The price data is already in the repository, so there is nothing else to download.
 
-### Raw Price Response
+## Use the API
+
+The three `/ts` endpoints take the same basic parameters:
+
+| Parameter | Required | Value |
+| --- | --- | --- |
+| `city` | Yes | `Delhi`, `Mumbai`, `Chennai` or `Kolkata`, capitalised exactly like this |
+| `product` | Yes | `Petrol` or `Diesel`, in any case |
+| `from` | No | First date to include, `YYYY-MM-DD` |
+| `to` | No | Last date to include, `YYYY-MM-DD` |
+
+Prices are in rupees per litre. If nothing matches, including an unknown city, you get an empty list. A badly formatted date or window returns a 400 error that says what to fix.
+
+### Daily prices
+
+`GET /ts/raw` returns one price per day, newest first.
+
+```bash
+curl "http://localhost:8000/ts/raw?city=Delhi&product=Petrol&from=2026-05-14&to=2026-05-15"
+```
+
 ```json
 [
-  {
-    "date": "2024-01-31",
-    "price": 94.77,
-    "unit": "INR/L"
-  },
-  {
-    "date": "2024-01-30",
-    "price": 94.77,
-    "unit": "INR/L"
-  }
+  { "date": "2026-05-15", "price": 97.77, "unit": "INR/L" },
+  { "date": "2026-05-14", "price": 94.77, "unit": "INR/L" }
 ]
 ```
 
-### Moving Average Response
+### Moving average
+
+`GET /ts/ma` adds a rolling average, oldest first. Set its length with `window`, in days (`14d`) or weeks (`2w`). The default is `7d`.
+
+```bash
+curl "http://localhost:8000/ts/ma?city=Delhi&product=Petrol&from=2026-05-14&to=2026-05-15"
+```
+
 ```json
 [
-  {
-    "date": "2024-01-31",
-    "price": 94.77,
-    "ma": 94.65
-  }
+  { "date": "2026-05-14", "price": 94.77, "ma": 94.77 },
+  { "date": "2026-05-15", "price": 97.77, "ma": 96.27 }
 ]
 ```
 
-### Anomaly Detection Response
-```json
-[
-  {
-    "date": "2024-01-31",
-    "price": 94.77,
-    "z": 0.1,
-    "isAnomaly": false
-  },
-  {
-    "date": "2024-01-15",
-    "price": 98.00,
-    "z": 3.2,
-    "isAnomaly": true
-  }
-]
+The average only sees dates inside your range, so the first few values cover fewer days. Start `from` earlier if you need a full window.
+
+### Unusual price changes
+
+`GET /ts/anomaly` measures how far each price sits from its recent average, in standard deviations (`z`), and flags those at or above your threshold. Results are oldest first.
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `window` | `7d` | How many recent days to compare against |
+| `z` | `2.5` | How unusual a price must be before it is flagged |
+
+```bash
+curl "http://localhost:8000/ts/anomaly?city=Delhi&product=Petrol&window=14d&from=2026-05-01&to=2026-05-31"
 ```
 
-## Troubleshooting
+One day in that month is flagged, when petrol rose by ₹3:
 
-### Common Issues
+```json
+{ "date": "2026-05-15", "price": 97.77, "z": 3.47, "isAnomaly": true }
+```
 
-1. **Port already in use**
-   ```bash
-   # Kill process using port 8000
-   lsof -ti:8000 | xargs kill -9
-   ```
+> [!IMPORTANT]
+> Set `window` to `14d` or longer, or lower `z` to `2`. With both defaults nothing is ever flagged, because a 7-day window cannot produce a score above 2.27.
 
-2. **CSV file not found / data out of date**
-   - Run `poetry run python update_data.py` to regenerate `data/fuel_prices.csv`
-   - On macOS with the python.org installer, an `SSL: CERTIFICATE_VERIFY_FAILED` error means you need to run `Install Certificates.command` from your Python folder in Applications
+### From Python
 
-3. **Permission errors in Docker**
-   - The Dockerfile creates a non-root user for security
-   - Ensure file permissions are correct
+```python
+import pandas as pd
 
-### Logs and Debugging
+url = "http://localhost:8000/ts/ma?city=Mumbai&product=Diesel&window=14d"
+prices = pd.read_json(url)
+prices.plot(x="date", y=["price", "ma"])  # needs matplotlib
+```
 
-- Check server logs for data loading information
-- Use the `/docs` endpoint to test API calls interactively
+## Where the prices come from
 
-## Tech Stack
+The figures are Indian Oil retail prices published by the [Petroleum Planning & Analysis Cell](https://ppac.gov.in/retail-selling-price-rsp-of-petrol-diesel-and-domestic-lpg/rsp-of-petrol-and-diesel-in-metro-cities-since-16-6-2017) (PPAC), part of the Ministry of Petroleum & Natural Gas.
 
-- **FastAPI** – web framework and OpenAPI docs
-- **Pandas** – data loading, rolling statistics and anomaly detection
-- **pypdf** – parsing the official PPAC price PDF
-- **GitHub Actions** – scheduled daily data refresh
-- **Poetry** – dependency management
-- **Docker** – containerized deployment
+1. A GitHub Action is scheduled daily at 12:00 IST. GitHub may start it later.
+2. `update_data.py` downloads PPAC's latest PDF and reads every row.
+3. If prices were added or changed, the action commits the new `data/fuel_prices.csv`.
+
+A running server reloads the CSV when the file changes. To refresh your copy, run `git pull`, or fetch straight from PPAC:
+
+```bash
+poetry run python update_data.py
+```
+
+If that fails on macOS with `CERTIFICATE_VERIFY_FAILED`, run `Install Certificates.command` from your Python folder in Applications.
+
+## Project files
+
+| File | Purpose |
+| --- | --- |
+| `main.py` | The API, built with FastAPI and pandas |
+| `update_data.py` | Downloads and parses the PPAC PDF |
+| `data/fuel_prices.csv` | Every price, as `Date,City,Product,Price` |
+| `metro-fuel-prices-api.yaml` | OpenAPI spec, for Postman or Swagger Editor |
+| `.github/workflows/update-data.yml` | The daily refresh |
+| `Dockerfile` | Container build |
 
 ## License
 
-This project is licensed under the MIT License – see [LICENSE](LICENSE) for details.
+[MIT](LICENSE)
