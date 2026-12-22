@@ -2,9 +2,9 @@
 
 Daily petrol and diesel prices for Delhi, Mumbai, Chennai and Kolkata, from 16 June 2017 to today, served as JSON.
 
-![Petrol and diesel prices in the four metros on 22 December 2026, beside a line chart of Delhi prices since June 2017](docs/price-board.svg)
+![Latest petrol and diesel prices in the four metros, beside a line chart of Delhi prices since June 2017](docs/price-board.svg)
 
-<sub>Drawn from <code>data/fuel_prices.csv</code> on 22 December 2026. The picture is a snapshot; the API serves the current data.</sub>
+<sub>Redrawn from <code>data/fuel_prices.csv</code> whenever the daily update finds new prices.</sub>
 
 ## What it does
 
@@ -122,7 +122,7 @@ The figures are Indian Oil retail prices published by the [Petroleum Planning & 
 
 1. A GitHub Action is scheduled daily at 12:00 IST. GitHub may start it later.
 2. `update_data.py` downloads PPAC's latest PDF and reads every row.
-3. If prices were added or changed, the action commits the new `data/fuel_prices.csv`.
+3. If prices were added or changed, the action redraws the price board above and commits it with the new `data/fuel_prices.csv`.
 
 A running server reloads the CSV when the file changes. To refresh your copy, run `git pull`, or fetch straight from PPAC:
 
@@ -138,6 +138,7 @@ If that fails on macOS with `CERTIFICATE_VERIFY_FAILED`, run `Install Certificat
 | --- | --- |
 | `main.py` | The API, built with FastAPI and pandas |
 | `update_data.py` | Downloads and parses the PPAC PDF |
+| `draw_price_board.py` | Draws the price board image in this README |
 | `data/fuel_prices.csv` | Every price, as `Date,City,Product,Price` |
 | `metro-fuel-prices-api.yaml` | OpenAPI spec, for Postman or Swagger Editor |
 | `.github/workflows/update-data.yml` | The daily refresh |

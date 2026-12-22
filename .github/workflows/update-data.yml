@@ -25,14 +25,19 @@ jobs:
       - name: Fetch latest prices
         run: python update_data.py
 
+      - name: Redraw the README image
+        # A drawing problem must not hold back new prices
+        continue-on-error: true
+        run: python draw_price_board.py
+
       - name: Commit updated data
         run: |
-          if git diff --quiet data/fuel_prices.csv; then
+          if git diff --quiet data/fuel_prices.csv docs/price-board.svg; then
             echo "No new prices."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/fuel_prices.csv
+          git add data/fuel_prices.csv docs/price-board.svg
           git commit -m "Update fuel prices to $(tail -1 data/fuel_prices.csv | cut -d, -f1)"
           git push
