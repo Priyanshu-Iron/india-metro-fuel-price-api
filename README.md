@@ -90,11 +90,11 @@ The average only sees dates inside your range, so the first few values cover few
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
-| `window` | `7d` | How many recent days to compare against |
+| `window` | `14d` | How many recent days to compare against |
 | `z` | `2.5` | How unusual a price must be before it is flagged |
 
 ```bash
-curl "http://localhost:8000/ts/anomaly?city=Delhi&product=Petrol&window=14d&from=2026-05-01&to=2026-05-31"
+curl "http://localhost:8000/ts/anomaly?city=Delhi&product=Petrol&from=2026-05-01&to=2026-05-31"
 ```
 
 One day in that month is flagged, when petrol rose by ₹3:
@@ -103,8 +103,8 @@ One day in that month is flagged, when petrol rose by ₹3:
 { "date": "2026-05-15", "price": 97.77, "z": 3.47, "isAnomaly": true }
 ```
 
-> [!IMPORTANT]
-> Set `window` to `14d` or longer, or lower `z` to `2`. With both defaults nothing is ever flagged, because a 7-day window cannot produce a score above 2.27.
+> [!NOTE]
+> Short windows limit how high `z` can go. A 7-day window never scores above 2.27, so if you use fewer than 9 days, lower `z` below its default too.
 
 ### From Python
 

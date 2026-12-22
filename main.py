@@ -208,8 +208,11 @@ def get_anomalies(
         None, alias="to", description="End date inclusive (YYYY-MM-DD)"
     ),
     window: str = Query(
-        "7d",
-        description="Rolling window for anomaly calcs. Format: <number><unit> where unit ∈ {d, w}",
+        # A window of n days caps the z-score at (n - 1) / sqrt(n), so the default
+        # z of 2.5 is unreachable with fewer than 9 days.
+        "14d",
+        description="Rolling window for anomaly calcs. Format: <number><unit> where unit ∈ {d, w}. "
+        "Windows under 9 days can never reach the default z of 2.5",
     ),
     z: float = Query(
         2.5,

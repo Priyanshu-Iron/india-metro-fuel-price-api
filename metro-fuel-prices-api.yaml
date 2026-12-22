@@ -90,7 +90,7 @@ paths:
         - $ref: '#/components/parameters/product'
         - $ref: '#/components/parameters/from'
         - $ref: '#/components/parameters/to'
-        - $ref: '#/components/parameters/window'
+        - $ref: '#/components/parameters/anomalyWindow'
         - $ref: '#/components/parameters/z'
       responses:
         "200":
@@ -155,7 +155,7 @@ components:
       name: window
       in: query
       description: |
-        Rolling window for MA / anomaly calcs.  
+        Rolling window for MA calcs.  
         Format `<number><unit>` where unit ∈ { **d** days, **w** weeks }.  
         Examples: `7d`, `4w`.  
         ✍️ Defaults to **7d**.
@@ -163,6 +163,21 @@ components:
         type: string
         pattern: '^[1-9][0-9]*(d|w)$'
         example: 7d
+
+    anomalyWindow:
+      name: window
+      in: query
+      description: |
+        Rolling window for anomaly calcs.  
+        Format `<number><unit>` where unit ∈ { **d** days, **w** weeks }.  
+        Examples: `14d`, `4w`.  
+        ✍️ Defaults to **14d**. Windows under 9 days can never reach the
+        default `z` of 2.5.
+      schema:
+        type: string
+        pattern: '^[1-9][0-9]*(d|w)$'
+        default: 14d
+        example: 14d
 
     z:
       name: z
